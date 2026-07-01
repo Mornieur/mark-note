@@ -1,6 +1,14 @@
 import { appDirectoryName, fileEncoding, welcomeNoteFilename } from '@shared/constants'
 import { NoteInfo } from '@shared/models'
-import { CreateNote, DeleteNote, GetNotes, ReadNote, SearchNotes, WriteNote } from '@shared/types'
+import {
+  CreateNote,
+  DeleteNote,
+  GetNotes,
+  ReadNote,
+  SearchNotes,
+  WriteNote,
+  WriteNoteTags
+} from '@shared/types'
 import { dialog } from 'electron'
 import { ensureDir, readFile, readdir, remove, stat, writeFile } from 'fs-extra'
 import { isEmpty } from 'lodash'
@@ -10,6 +18,7 @@ import welcomeNoteFile from '../../../resources/welcomeNote.md?asset'
 
 const maxSearchQueryLength = 200
 const excerptRadius = 60
+const tagPattern = /^[a-z0-9][a-z0-9_-]{0,29}$/
 
 export const getRootDir = () => {
   return process.env.NOTEMARK_HOME ?? path.join(homedir(), appDirectoryName)
@@ -53,6 +62,28 @@ const validateNoteContent = (content: unknown): string => {
   return content
 }
 
+const normalizeTag = (tag: unknown): string => {
+  if (typeof tag !== 'string') {
+    throw new Error('Invalid tag')
+  }
+
+  const normalizedTag = tag.trim().toLowerCase()
+
+  if (!tagPattern.test(normalizedTag)) {
+    throw new Error('Invalid tag')
+  }
+
+  return normalizedTag
+}
+
+const normalizeTags = (tags: unknown): string[] => {
+  if (!Array.isArray(tags)) {
+    throw new Error('Invalid tags')
+  }
+
+  return Array.from(new Set(tags.map(normalizeTag)))
+}
+
 const normalizeSearchQuery = (query: unknown): string => {
   if (typeof query !== 'string') {
     throw new Error('Invalid search query')
@@ -65,6 +96,45 @@ const normalizeSearchQuery = (query: unknown): string => {
   }
 
   return normalizedQuery
+}
+
+const parseTagsLine = (line: string) => {
+  const tagsMatch = line.match(/^tags:\s*\[(.*)\]\s*$/)
+
+  if (!tagsMatch) return []
+
+  const rawTags = tagsMatch[1]
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+
+  return normalizeTags(rawTags)
+}
+
+const parseNoteDocument = (document: string) => {
+  const frontmatterMatch = document.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/)
+
+  if (!frontmatterMatch) {
+    return {
+      tags: [],
+      content: document
+    }
+  }
+
+  const tagsLine = frontmatterMatch[1]
+    .split(/\r?\n/)
+    .find((line) => line.trim().startsWith('tags:'))
+
+  return {
+    tags: tagsLine ? parseTagsLine(tagsLine.trim()) : [],
+    content: document.slice(frontmatterMatch[0].length)
+  }
+}
+
+const serializeNoteDocument = (content: string, tags: string[]) => {
+  if (!tags.length) return content
+
+  return `---\ntags: [${tags.join(', ')}]\n---\n${content}`
 }
 
 const getNoteFilePath = (title: unknown) => {
@@ -82,10 +152,13 @@ const getNoteFilePath = (title: unknown) => {
 const getNoteInfoFromFilePath = async (filePath: string): Promise<NoteInfo> => {
   const fileStats = await stat(filePath)
   const filename = path.basename(filePath)
+  const document = await readFile(filePath, { encoding: fileEncoding })
+  const { tags } = parseNoteDocument(document)
 
   return {
     title: filename.replace(/\.md$/, ''),
-    lastEditTime: fileStats.mtimeMs
+    lastEditTime: fileStats.mtimeMs,
+    tags
   }
 }
 
@@ -140,7 +213,9 @@ export const getNoteInfoFromFilename = async (filename: string): Promise<NoteInf
 }
 
 export const readNote: ReadNote = async (title) => {
-  return readFile(getNoteFilePath(title), { encoding: fileEncoding })
+  const document = await readFile(getNoteFilePath(title), { encoding: fileEncoding })
+
+  return parseNoteDocument(document).content
 }
 
 export const searchNotes: SearchNotes = async (query) => {
@@ -158,7 +233,8 @@ export const searchNotes: SearchNotes = async (query) => {
     notes.map(async (fileName) => {
       const filePath = path.join(rootDir, fileName)
       const noteInfo = await getNoteInfoFromFilePath(filePath)
-      const content = await readFile(filePath, { encoding: fileEncoding })
+      const document = await readFile(filePath, { encoding: fileEncoding })
+      const { content } = parseNoteDocument(document)
       const titleMatches = noteInfo.title.toLowerCase().includes(normalizedQueryLower)
       const contentMatches = content.toLowerCase().includes(normalizedQueryLower)
 
@@ -179,9 +255,28 @@ export const searchNotes: SearchNotes = async (query) => {
 export const writeNote: WriteNote = async (title, content) => {
   const noteTitle = validateNoteTitle(title)
   const noteContent = validateNoteContent(content)
+  const noteFilePath = getNoteFilePath(noteTitle)
+  const currentDocument = await readFile(noteFilePath, { encoding: fileEncoding })
+  const { tags } = parseNoteDocument(currentDocument)
 
   console.info(`Writing note ${noteTitle}`)
-  return writeFile(getNoteFilePath(noteTitle), noteContent, { encoding: fileEncoding })
+  return writeFile(noteFilePath, serializeNoteDocument(noteContent, tags), {
+    encoding: fileEncoding
+  })
+}
+
+export const writeNoteTags: WriteNoteTags = async (title, tags) => {
+  const noteTitle = validateNoteTitle(title)
+  const noteTags = normalizeTags(tags)
+  const noteFilePath = getNoteFilePath(noteTitle)
+  const currentDocument = await readFile(noteFilePath, { encoding: fileEncoding })
+  const { content } = parseNoteDocument(currentDocument)
+
+  await writeFile(noteFilePath, serializeNoteDocument(content, noteTags), {
+    encoding: fileEncoding
+  })
+
+  return getNoteInfoFromFilePath(noteFilePath)
 }
 
 export const createNote: CreateNote = async () => {

@@ -7,6 +7,11 @@ type SaveNotePayload = {
   content: NoteContent
 }
 
+type SaveNoteTagsPayload = {
+  title: NoteInfo['title']
+  tags: NoteInfo['tags']
+}
+
 const loadNotes = async () => {
   const notes = await window.context.getNotes()
 
@@ -43,7 +48,8 @@ export const selectedNoteAtom = unwrap(
     prev ?? {
       title: '',
       content: '',
-      lastEditTime: Date.now()
+      lastEditTime: Date.now(),
+      tags: []
     }
 )
 
@@ -80,7 +86,8 @@ export const createEmptyNoteAtom = atom(null, async (get, set) => {
 
   const newNote: NoteInfo = {
     title,
-    lastEditTime: Date.now()
+    lastEditTime: Date.now(),
+    tags: []
   }
 
   set(notesAtom, [newNote, ...notes.filter((note) => note.title !== newNote.title)])
@@ -105,3 +112,25 @@ export const deleteNoteAtom = atom(null, async (get, set) => {
 
   set(selectedNoteTitleAtom, null)
 })
+
+export const saveNoteTagsAtom = atom(
+  null,
+  async (get, set, { title, tags }: SaveNoteTagsPayload) => {
+    const notes = get(notesAtom)
+
+    if (!title || !notes) return
+
+    const updatedNote = await window.context.writeNoteTags(title, tags)
+
+    set(
+      notesAtom,
+      notes.map((note) => {
+        if (note.title === updatedNote.title) {
+          return updatedNote
+        }
+
+        return note
+      })
+    )
+  }
+)

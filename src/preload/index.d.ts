@@ -1,4 +1,12 @@
-import { CreateNote, DeleteNote, GetNotes, ReadNote, SearchNotes, WriteNote } from '@shared/types'
+import {
+  CreateNote,
+  DeleteNote,
+  GetNotes,
+  ReadNote,
+  SearchNotes,
+  WriteNote,
+  WriteNoteTags
+} from '@shared/types'
 
 declare global {
   interface Window {
@@ -8,6 +16,7 @@ declare global {
       readNote: ReadNote
       searchNotes: SearchNotes
       writeNote: WriteNote
+      writeNoteTags: WriteNoteTags
       createNote: CreateNote
       deleteNote: DeleteNote
     }
