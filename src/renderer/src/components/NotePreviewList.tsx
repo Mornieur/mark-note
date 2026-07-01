@@ -1,33 +1,62 @@
-import { NotePreview } from '@/components'
+import { EmptyState, NotePreview } from '@/components'
 import { useNotesList } from '@/hooks/useNotesList'
 import { isEmpty } from 'lodash'
 import { ComponentProps } from 'react'
-import { twMerge } from 'tailwind-merge'
 
 export type NotePreviewListProps = ComponentProps<'ul'> & {
   onSelect?: () => void
+  searchQuery?: string
+  selectedTag?: string | null
 }
 
-export const NotePreviewList = ({ onSelect, className, ...props }: NotePreviewListProps) => {
-  const { notes, selectedNoteIndex, handleNoteSelect } = useNotesList({ onSelect })
+export const NotePreviewList = ({
+  onSelect,
+  searchQuery,
+  selectedTag,
+  className,
+  ...props
+}: NotePreviewListProps) => {
+  const { notes, isSearchActive, isSearching, selectedNoteTitle, handleNoteSelect } = useNotesList({
+    onSelect,
+    searchQuery,
+    selectedTag
+  })
 
   if (!notes) return null
 
-  if (isEmpty(notes)) {
+  if (isSearching) {
     return (
-      <ul className={twMerge('text-center pt-4', className)} {...props}>
-        <span>No Notes Yet!</span>
+      <ul className={className} {...props}>
+        <li>
+          <EmptyState title="Searching notes" description="Checking titles and note content." />
+        </li>
+      </ul>
+    )
+  }
+
+  if (isEmpty(notes)) {
+    const title = isSearchActive || selectedTag ? 'No matching notes' : 'No notes yet'
+    const description =
+      isSearchActive || selectedTag
+        ? 'Try a different search term, clear the tag filter, or add tags to more notes.'
+        : 'Create your first Markdown note to start building your local knowledge base.'
+
+    return (
+      <ul className={className} {...props}>
+        <li>
+          <EmptyState title={title} description={description} />
+        </li>
       </ul>
     )
   }
 
   return (
     <ul className={className} {...props}>
-      {notes.map((note, index) => (
+      {notes.map((note) => (
         <NotePreview
           key={note.title + note.lastEditTime}
-          isActive={selectedNoteIndex === index}
-          onClick={handleNoteSelect(index)}
+          isActive={selectedNoteTitle === note.title}
+          onClick={handleNoteSelect(note.title)}
           {...note}
         />
       ))}
