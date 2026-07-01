@@ -2,7 +2,6 @@ import { CreateNote, DeleteNote, GetNotes, ReadNote, SearchNotes, WriteNote } fr
 
 declare global {
   interface Window {
-    // electron: ElectronAPI
     context: {
       locale: string
       getNotes: GetNotes

@@ -10,7 +10,6 @@ type SaveNotePayload = {
 const loadNotes = async () => {
   const notes = await window.context.getNotes()
 
-  // sort them by most recently edited
   return notes.sort((a, b) => b.lastEditTime - a.lastEditTime)
 }
 
@@ -53,14 +52,11 @@ export const saveNoteAtom = atom(null, async (get, set, { title, content }: Save
 
   if (!title || !notes) return
 
-  // save on disk
   await window.context.writeNote(title, content)
 
-  // update the saved note's last edit time
   set(
     notesAtom,
     notes.map((note) => {
-      // this is the note that we want to update
       if (note.title === title) {
         return {
           ...note,
@@ -102,12 +98,10 @@ export const deleteNoteAtom = atom(null, async (get, set) => {
 
   if (!isDeleted) return
 
-  // filter out the deleted note
   set(
     notesAtom,
     notes.filter((note) => note.title !== selectedNote.title)
   )
 
-  // de select any note
   set(selectedNoteTitleAtom, null)
 })

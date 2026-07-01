@@ -127,7 +127,6 @@ export const getNotes: GetNotes = async () => {
 
     const content = await readFile(welcomeNoteFile, { encoding: fileEncoding })
 
-    // create the welcome note
     await writeFile(path.join(rootDir, welcomeNoteFilename), content, { encoding: fileEncoding })
 
     notes.push(welcomeNoteFilename)
