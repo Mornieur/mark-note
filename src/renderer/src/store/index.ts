@@ -2,6 +2,11 @@ import { NoteContent, NoteInfo } from '@shared/models'
 import { atom } from 'jotai'
 import { unwrap } from 'jotai/utils'
 
+type SaveNotePayload = {
+  title: NoteInfo['title']
+  content: NoteContent
+}
+
 const loadNotes = async () => {
   const notes = await window.context.getNotes()
 
@@ -41,21 +46,20 @@ export const selectedNoteAtom = unwrap(
     }
 )
 
-export const saveNoteAtom = atom(null, async (get, set, newContent: NoteContent) => {
+export const saveNoteAtom = atom(null, async (get, set, { title, content }: SaveNotePayload) => {
   const notes = get(notesAtom)
-  const selectedNote = get(selectedNoteAtom)
 
-  if (!selectedNote || !notes) return
+  if (!title || !notes) return
 
   // save on disk
-  await window.context.writeNote(selectedNote.title, newContent)
+  await window.context.writeNote(title, content)
 
   // update the saved note's last edit time
   set(
     notesAtom,
     notes.map((note) => {
       // this is the note that we want to update
-      if (note.title === selectedNote.title) {
+      if (note.title === title) {
         return {
           ...note,
           lastEditTime: Date.now()
