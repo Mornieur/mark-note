@@ -1,64 +1,180 @@
 # NoteMark
 
-## Overview
+NoteMark is a lightweight desktop note-taking app built with Electron, React, and TypeScript. It focuses on a simple Markdown writing experience, local-first storage, auto-save, and a secure Electron architecture.
 
-NoteMark is a user-friendly note-taking application built with React and Electron. It provides an intuitive interface that allows users to create, read, update, and delete notes effortlessly.
+This project is also used as a portfolio and study project for front-end architecture, desktop app security, testing, observability, and product-minded engineering.
+
+## Product Vision
+
+NoteMark is designed for users who want a focused local note-taking experience without account setup or cloud dependency. Notes are stored as Markdown files on disk, making the data portable and easy to inspect.
+
+The long-term goal is to evolve it into a polished desktop notes app with strong engineering practices: typed IPC, filesystem hardening, automated smoke tests, observability, and future AI-assisted writing workflows.
 
 ## Features
 
-- Create, read, update, and delete notes
-- Intuitive user interface
-- Built with React and Electron for cross-platform compatibility
+- Local Markdown notes stored on disk.
+- Welcome note created automatically on first run.
+- Note list sorted by latest edit time.
+- Markdown editing with auto-save.
+- Create and delete notes through native Electron dialogs.
+- Hardened filesystem access for note read/write/delete operations.
+- Playwright smoke test for the main editing and persistence flow.
+- Basic Sentry integration for main and renderer processes, disabled by default without a DSN.
 
-## Installation
+## Tech Stack
 
-Follow these steps to install NoteMark:
+- Electron
+- React
+- TypeScript
+- Vite and electron-vite
+- Tailwind CSS
+- Jotai
+- MDXEditor
+- Playwright
+- Sentry Electron
+- electron-builder
 
-1. Clone the repository:
+## Getting Started
 
+Install dependencies:
+
+```bash
+npm install
 ```
-git clone https://github.com/your-username/NoteMark.git
-```
-
-2. Navigate into the project directory:
-
-`cd NoteMark`
-
-3. Install the dependencies:
-
-`npm install`
 
 On Windows PowerShell, if running `npm` is blocked by the local execution policy, use:
 
-`npm.cmd install`
+```bash
+npm.cmd install
+```
 
-### Usage
+Start the app in development mode:
 
-To start the application, run the following command in your terminal:
+```bash
+npm run dev
+```
 
-`npm run dev`
+On Windows PowerShell:
 
-On Windows PowerShell, the equivalent command is:
+```bash
+npm.cmd run dev
+```
 
-`npm.cmd run dev`
-
-### Scripts
+## Scripts
 
 - `npm run dev`: starts the Electron app in development mode.
 - `npm run start`: previews the built app.
-- `npm run typecheck`: checks TypeScript for the main, preload, and renderer code.
+- `npm run typecheck`: checks TypeScript for main, preload, shared, and renderer code.
 - `npm run lint`: checks code with ESLint.
 - `npm run lint:fix`: fixes ESLint issues when possible.
 - `npm run format:check`: checks formatting with Prettier.
 - `npm run format:write`: formats files with Prettier.
 - `npm run build`: runs typecheck and creates a production build.
+- `npm run test:e2e`: builds the app and runs Playwright smoke tests.
+- `npm run test:e2e:headed`: runs Playwright smoke tests in headed mode.
 
-### Project Structure
+## Project Structure
 
-- src/: Contains the main source code.
-- components/: Contains reusable React components.
-- hooks/: Contains custom React hooks.
-- store/: Contains Jotai state atoms and logic.
-- utils/: Contains utility functions.
-- main.tsx: The entry point for the Electron main process.
-- preload.ts: Preload script for Electron API.
+```text
+src/
+  main/       Electron main process, window creation, IPC handlers, filesystem access
+  preload/    Secure bridge between Electron and the renderer
+  renderer/   React application, components, hooks, store, styles
+  shared/     Shared types and constants
+tests/
+  e2e/        Playwright smoke tests
+resources/   Static resources bundled with the app
+docs/         Architecture notes
+```
+
+## Architecture Summary
+
+NoteMark follows the standard Electron process model:
+
+- **Main process**: owns the native app lifecycle, BrowserWindow setup, IPC handlers, and filesystem operations.
+- **Preload process**: exposes a small typed API to the renderer through `contextBridge`.
+- **Renderer process**: runs the React UI, editor, note list, and state management.
+- **Shared layer**: keeps common types and constants used across processes.
+
+More details are available in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Security Notes
+
+The app uses Electron security defaults that reduce renderer privileges:
+
+- `contextIsolation: true`
+- `sandbox: true`
+- no direct filesystem access from the renderer
+- IPC exposed only through the preload bridge
+
+Filesystem operations are hardened in the main process:
+
+- note titles are validated at runtime
+- path traversal is blocked
+- file paths are resolved with `path.resolve`/`path.join`
+- note files must stay inside the configured notes directory
+- write operations validate content type
+
+Tests can isolate note storage by setting `NOTEMARK_HOME`, avoiding writes to the real user notes directory.
+
+## Auto-save
+
+The editor uses throttled auto-save to avoid writing on every keystroke. The save flow captures the selected note title at the time of the change and saves by explicit title, which avoids writing old content into a newly selected note.
+
+The hook also cancels pending throttled saves on cleanup and performs an explicit save on blur.
+
+## Testing
+
+The Playwright smoke test covers the core persistence flow:
+
+- open the built Electron app
+- use a temporary notes directory through `NOTEMARK_HOME`
+- prepare a Markdown note
+- select the note in the UI
+- edit content
+- wait for auto-save
+- reload the app
+- validate persisted content
+
+Creation and deletion through native dialogs are not covered yet because native OS dialogs are less stable to automate through Playwright.
+
+## Observability
+
+Sentry is integrated in both the main and renderer processes, but it is disabled by default unless a DSN is provided.
+
+- Main process uses `SENTRY_DSN`.
+- Renderer process uses `VITE_SENTRY_DSN`.
+- Development mode disables Sentry.
+- `beforeSend` removes sensitive fields.
+- Note content is not sent.
+- Auto-save breadcrumbs include only note title and content length.
+- React errors are captured through a simple Error Boundary.
+
+Do not commit real DSN values or environment files containing secrets.
+
+## Technical Decisions
+
+- **npm as package manager**: keeps the project on a single lockfile with `package-lock.json`.
+- **electron-vite**: provides a focused Electron + Vite development/build workflow.
+- **Jotai for state**: keeps note list and selected note state lightweight.
+- **Filesystem in main process**: keeps disk access out of the renderer.
+- **Playwright smoke tests**: validates the real built Electron app instead of only testing isolated components.
+- **Sentry no-op by default**: observability can be enabled without sending events during local development.
+
+## Roadmap
+
+Planned improvements:
+
+- Design System foundations for buttons, sidebar items, editor states, and empty states.
+- Better save status feedback: saving, saved, failed.
+- Search across notes.
+- Tags and favorites.
+- More robust E2E coverage for native note creation and deletion flows.
+- Unit tests for filesystem validation.
+- CI pipeline for typecheck, lint, format, build, and smoke tests.
+- AI-assisted features:
+  - generate note titles
+  - summarize notes
+  - suggest tags
+  - rewrite selected text
+  - find related notes
