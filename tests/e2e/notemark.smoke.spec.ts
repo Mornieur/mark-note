@@ -30,6 +30,14 @@ const waitForNoteContent = async (notePath: string, expectedContent: string) => 
     .toContain(expectedContent)
 }
 
+const waitForNoteContentNot = async (notePath: string, unexpectedContent: string) => {
+  await expect
+    .poll(async () => readFile(notePath, 'utf8'), {
+      timeout: 10000
+    })
+    .not.toContain(unexpectedContent)
+}
+
 const getEditor = (page: Page) => {
   return page.locator('[contenteditable="true"]').first()
 }
@@ -127,5 +135,37 @@ test.describe('NoteMark smoke test', () => {
 
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await expect(getEditor(page)).toBeVisible()
+  })
+
+  test('adds, removes, filters, and searches notes by tag', async () => {
+    const page = await electronApp.firstWindow()
+    const searchInput = page.getByLabel('Search notes')
+    const tagFilter = page.locator('[aria-label="Filter notes by tag"]')
+
+    await page.getByText(noteTitle).click()
+    await page.getByLabel('Add tag').fill('Finance')
+    await page.getByLabel('Add tag').press('Enter')
+
+    await expect(page.getByLabel('Remove tag finance')).toBeVisible()
+    await waitForNoteContent(notePath, 'tags: [finance]')
+
+    await tagFilter.getByRole('button', { name: 'finance' }).click()
+    await expect(page.getByRole('button', { name: new RegExp(noteTitle) })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: new RegExp(contentSearchNoteTitle) })
+    ).not.toBeVisible()
+
+    await searchInput.fill('Initial content')
+    await expect(page.getByRole('button', { name: new RegExp(noteTitle) })).toBeVisible()
+
+    await searchInput.fill('settlement reconciliation')
+    await expect(page.getByText('No matching notes.')).toBeVisible()
+
+    await searchInput.fill('')
+    await page.getByRole('button', { name: new RegExp(noteTitle) }).click()
+    await page.getByLabel('Remove tag finance').click()
+
+    await expect(page.getByLabel('Remove tag finance')).not.toBeVisible()
+    await waitForNoteContentNot(notePath, 'tags: [finance]')
   })
 })
