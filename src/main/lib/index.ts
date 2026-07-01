@@ -1,6 +1,6 @@
 import { appDirectoryName, fileEncoding, welcomeNoteFilename } from '@shared/constants'
 import { NoteInfo } from '@shared/models'
-import { CreateNote, DeleteNote, GetNotes, ReadNote, WriteNote } from '@shared/types'
+import { CreateNote, DeleteNote, GetNotes, ReadNote, SearchNotes, WriteNote } from '@shared/types'
 import { dialog } from 'electron'
 import { ensureDir, readFile, readdir, remove, stat, writeFile } from 'fs-extra'
 import { isEmpty } from 'lodash'
@@ -109,6 +109,10 @@ export const getNoteInfoFromFilename = async (filename: string): Promise<NoteInf
 
 export const readNote: ReadNote = async (title) => {
   return readFile(getNoteFilePath(title), { encoding: fileEncoding })
+}
+
+export const searchNotes: SearchNotes = async () => {
+  return []
 }
 
 export const writeNote: WriteNote = async (title, content) => {
