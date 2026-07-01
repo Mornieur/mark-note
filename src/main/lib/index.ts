@@ -9,7 +9,7 @@ import path from 'path'
 import welcomeNoteFile from '../../../resources/welcomeNote.md?asset'
 
 export const getRootDir = () => {
-  return path.join(homedir(), appDirectoryName)
+  return process.env.NOTEMARK_HOME ?? path.join(homedir(), appDirectoryName)
 }
 
 const getResolvedRootDir = () => {
