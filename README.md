@@ -50,6 +50,8 @@ NoteMark is intentionally scoped as a portfolio-grade desktop app: small enough 
 
 ## Getting Started
 
+Use Node.js 24.x. The project declares this in `package.json`, `.nvmrc`, and `.node-version` so local builds and Vercel deploys use the same runtime family.
+
 Install dependencies:
 
 ```bash
@@ -86,6 +88,7 @@ npm.cmd run dev
 - `npm run build`: runs typecheck and creates a production build.
 - `npm run test:e2e`: builds the app and runs Playwright smoke tests.
 - `npm run test:e2e:headed`: runs Playwright smoke tests in headed mode.
+- `npm run demo:record`: builds the app and records a separate Playwright-driven product demo.
 
 ## Project Structure
 
@@ -197,6 +200,40 @@ It also covers:
 - combining tag filtering with text search
 
 Creation and deletion through native dialogs are not covered yet because native OS dialogs are less stable to automate through Playwright.
+
+## Demo Recording
+
+Run the product demo automation with:
+
+```bash
+npm run demo:record
+```
+
+On Windows PowerShell:
+
+```bash
+npm.cmd run demo:record
+```
+
+The demo opens the built Electron app, creates a fresh note through the real UI with a test-controlled save dialog result, writes Markdown content, switches to preview, adds a tag, filters by tag, searches note content, and opens the Command Palette.
+
+Playwright records the Electron window to:
+
+```text
+test-results/demo-video/
+```
+
+The Playwright run also attaches the generated `.webm` file to the demo test result under `test-results/demo/`.
+
+## Deployment Notes
+
+Vercel should use Node.js 24.x for this project. The repository includes:
+
+- `package.json` `engines.node`: `24.x`
+- `.nvmrc`: `24`
+- `.node-version`: `24`
+
+If Vercel still reports Node.js 18.x, update the project manually in the Vercel dashboard: **Project Settings -> General -> Node.js Version -> 24.x**, then redeploy.
 
 ## Observability
 

@@ -5,6 +5,9 @@
   "main": "./out/main/index.js",
   "author": "example.com",
   "homepage": "https://electron-vite.org",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "format:check": "prettier --check .",
     "format:write": "prettier --write .",
