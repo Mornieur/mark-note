@@ -28,19 +28,23 @@ export const NotePreviewList = ({
     return (
       <ul className={className} {...props}>
         <li>
-          <EmptyState>Searching notes...</EmptyState>
+          <EmptyState title="Searching notes" description="Checking titles and note content." />
         </li>
       </ul>
     )
   }
 
   if (isEmpty(notes)) {
+    const title = isSearchActive || selectedTag ? 'No matching notes' : 'No notes yet'
+    const description =
+      isSearchActive || selectedTag
+        ? 'Try a different search term, clear the tag filter, or add tags to more notes.'
+        : 'Create your first Markdown note to start building your local knowledge base.'
+
     return (
       <ul className={className} {...props}>
         <li>
-          <EmptyState>
-            {isSearchActive || selectedTag ? 'No matching notes.' : 'No Notes Yet!'}
-          </EmptyState>
+          <EmptyState title={title} description={description} />
         </li>
       </ul>
     )

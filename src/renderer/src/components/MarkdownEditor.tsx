@@ -7,6 +7,7 @@ import {
 } from '@mdxeditor/editor'
 import { useMarkdownEditor } from '@renderer/hooks/useMarkdownEditor'
 import { useEffect, useState } from 'react'
+import { EmptyState } from './ui'
 import { MarkdownPreview } from './MarkdownPreview'
 import { MarkdownViewMode, MarkdownViewModeToggle } from './MarkdownViewModeToggle'
 
@@ -22,7 +23,17 @@ export const MarkdownEditor = () => {
     setDraftMarkdown(selectedNote?.content ?? '')
   }, [selectedNote?.title])
 
-  if (!selectedNote) return null
+  if (!selectedNote?.title) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-8">
+        <EmptyState
+          title="Select a note"
+          description="Choose a note from the sidebar to start writing, previewing, tagging, or searching your Markdown notes."
+          className="max-w-sm"
+        />
+      </div>
+    )
+  }
 
   const markdown = draftNoteTitle === selectedNote.title ? draftMarkdown : selectedNote.content
 

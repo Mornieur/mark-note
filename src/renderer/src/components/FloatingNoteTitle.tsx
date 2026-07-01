@@ -7,7 +7,7 @@ import { NoteTagsEditor } from './NoteTagsEditor'
 export const FloatingNoteTitle = ({ className, ...props }: ComponentProps<'div'>) => {
   const selectedNote = useAtomValue(selectedNoteAtom)
 
-  if (!selectedNote) return null
+  if (!selectedNote?.title) return null
 
   return (
     <div className={twMerge('text-center', className)} {...props}>
