@@ -1,15 +1,15 @@
 import { Card } from '@/components/ui'
 import { cn, formatDateFromMs } from '@renderer/utils'
-import { NoteInfo } from '@shared/models'
+import { NoteSearchResult } from '@shared/models'
 import { ComponentProps } from 'react'
 
-export type NotePreviewProps = NoteInfo & {
+export type NotePreviewProps = NoteSearchResult & {
   isActive?: boolean
 } & ComponentProps<'button'>
 
 export const NotePreview = ({
   title,
-  content,
+  excerpt,
   lastEditTime,
   isActive = false,
   className,
@@ -34,6 +34,7 @@ export const NotePreview = ({
     >
       <h3 className="mb-1 font-bold truncate">{title}</h3>
       <span className="inline-block w-full mb-2 text-xs font-light text-left">{date}</span>
+      {excerpt ? <p className="line-clamp-2 text-xs text-zinc-300">{excerpt}</p> : null}
     </Card>
   )
 }

@@ -6,14 +6,18 @@ import {
   FloatingNoteTitle,
   MarkdownEditor,
   NotePreviewList,
+  NoteSearchInput,
   RootLayout,
   Sidebar
 } from '@/components'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useEffect, useRef, useState } from 'react'
 
 const App = () => {
   const contentContainerRef = useRef<HTMLDivElement>(null)
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, 250)
 
   const resetScroll = () => {
     contentContainerRef.current?.scrollTo(0, 0)
@@ -40,7 +44,17 @@ const App = () => {
       <RootLayout>
         <Sidebar className="p-2">
           <ActionButtonsRow className="flex justify-between mt-1" />
-          <NotePreviewList className="mt-3 space-y-1" onSelect={resetScroll} />
+          <NoteSearchInput
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Search notes"
+            className="mt-3"
+          />
+          <NotePreviewList
+            className="mt-3 space-y-1"
+            searchQuery={debouncedSearchQuery}
+            onSelect={resetScroll}
+          />
         </Sidebar>
 
         <Content ref={contentContainerRef} className="border-l bg-zinc-900/50 border-l-white/20">
