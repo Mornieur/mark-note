@@ -1,6 +1,7 @@
 export * from './ActionButtonsRow'
 export * from './AppLayout'
 export * from './Button'
+export * from './CommandPalette'
 export * from './DraggableTopBar'
 export * from './FloatingNoteTitle'
 export * from './MarkdownEditor'

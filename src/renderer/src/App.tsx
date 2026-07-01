@@ -1,5 +1,6 @@
 import {
   ActionButtonsRow,
+  CommandPalette,
   Content,
   DraggableTopBar,
   FloatingNoteTitle,
@@ -8,14 +9,30 @@ import {
   RootLayout,
   Sidebar
 } from '@/components'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const App = () => {
   const contentContainerRef = useRef<HTMLDivElement>(null)
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
 
   const resetScroll = () => {
     contentContainerRef.current?.scrollTo(0, 0)
   }
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setIsCommandPaletteOpen((isOpen) => !isOpen)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [])
 
   return (
     <>
@@ -31,6 +48,10 @@ const App = () => {
           <MarkdownEditor />
         </Content>
       </RootLayout>
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+      />
     </>
   )
 }
