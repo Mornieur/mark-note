@@ -1,4 +1,5 @@
 import { MDXEditorMethods } from '@mdxeditor/editor'
+import { addAutosaveBreadcrumb, captureRendererException } from '@renderer/observability/sentry'
 import { saveNoteAtom, selectedNoteAtom } from '@renderer/store'
 import { autoSavingTime } from '@shared/constants'
 import { NoteContent } from '@shared/models'
@@ -18,8 +19,28 @@ export const useMarkdownEditor = () => {
           if (!title) return
 
           console.info('Auto saving:', title)
+          addAutosaveBreadcrumb('autosave scheduled', {
+            title,
+            contentLength: content.length
+          })
 
-          await saveNote({ title, content })
+          try {
+            await saveNote({ title, content })
+          } catch (error) {
+            addAutosaveBreadcrumb(
+              'autosave error',
+              {
+                title,
+                contentLength: content.length
+              },
+              'error'
+            )
+            captureRendererException(error, {
+              title,
+              contentLength: content.length,
+              source: 'autosave'
+            })
+          }
         },
         autoSavingTime,
         {
@@ -50,10 +71,31 @@ export const useMarkdownEditor = () => {
     const content = editorRef.current?.getMarkdown()
 
     if (content != null) {
-      await saveNote({
+      addAutosaveBreadcrumb('autosave blur save', {
         title: selectedNote.title,
-        content
+        contentLength: content.length
       })
+
+      try {
+        await saveNote({
+          title: selectedNote.title,
+          content
+        })
+      } catch (error) {
+        addAutosaveBreadcrumb(
+          'autosave error',
+          {
+            title: selectedNote.title,
+            contentLength: content.length
+          },
+          'error'
+        )
+        captureRendererException(error, {
+          title: selectedNote.title,
+          contentLength: content.length,
+          source: 'blur'
+        })
+      }
     }
   }
 

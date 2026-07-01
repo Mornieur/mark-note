@@ -4,6 +4,9 @@ import { CreateNote, DeleteNote, GetNotes, ReadNote, WriteNote } from '@shared/t
 import { BrowserWindow, app, ipcMain, shell } from 'electron'
 import { join } from 'path'
 import icon from '../../resources/icon.png?asset'
+import { initSentry } from './observability/sentry'
+
+initSentry()
 
 function createWindow(): void {
   // Create the browser window.
