@@ -26,13 +26,32 @@ git clone https://github.com/your-username/NoteMark.git
 
 3. Install the dependencies:
 
-`yarn`
+`npm install`
+
+On Windows PowerShell, if running `npm` is blocked by the local execution policy, use:
+
+`npm.cmd install`
 
 ### Usage
 
 To start the application, run the following command in your terminal:
 
-`yarn dev`
+`npm run dev`
+
+On Windows PowerShell, the equivalent command is:
+
+`npm.cmd run dev`
+
+### Scripts
+
+- `npm run dev`: starts the Electron app in development mode.
+- `npm run start`: previews the built app.
+- `npm run typecheck`: checks TypeScript for the main, preload, and renderer code.
+- `npm run lint`: checks code with ESLint.
+- `npm run lint:fix`: fixes ESLint issues when possible.
+- `npm run format:check`: checks formatting with Prettier.
+- `npm run format:write`: formats files with Prettier.
+- `npm run build`: runs typecheck and creates a production build.
 
 ### Project Structure
 
