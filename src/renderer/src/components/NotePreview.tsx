@@ -1,10 +1,11 @@
+import { Card } from '@/components/ui'
 import { cn, formatDateFromMs } from '@renderer/utils'
 import { NoteInfo } from '@shared/models'
 import { ComponentProps } from 'react'
 
 export type NotePreviewProps = NoteInfo & {
   isActive?: boolean
-} & ComponentProps<'div'>
+} & ComponentProps<'button'>
 
 export const NotePreview = ({
   title,
@@ -17,9 +18,12 @@ export const NotePreview = ({
   const date = formatDateFromMs(lastEditTime)
 
   return (
-    <div
+    <Card
+      as="button"
+      type="button"
+      aria-pressed={isActive}
       className={cn(
-        'cursor-pointer px-2.5 py-3 rounded-md transition-colors duration-75',
+        'block w-full cursor-pointer px-2.5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-500/80',
         {
           'bg-zinc-400/75': isActive,
           'hover:bg-zinc-500/75': !isActive
@@ -30,6 +34,6 @@ export const NotePreview = ({
     >
       <h3 className="mb-1 font-bold truncate">{title}</h3>
       <span className="inline-block w-full mb-2 text-xs font-light text-left">{date}</span>
-    </div>
+    </Card>
   )
 }

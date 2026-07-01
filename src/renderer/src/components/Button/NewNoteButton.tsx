@@ -3,7 +3,9 @@ import { createEmptyNoteAtom } from '@renderer/store'
 import { useSetAtom } from 'jotai'
 import { LuFileSignature } from 'react-icons/lu'
 
-export const NewNoteButton = ({ ...props }: ActionButtonProps) => {
+type NewNoteButtonProps = Omit<ActionButtonProps, 'aria-label'>
+
+export const NewNoteButton = ({ ...props }: NewNoteButtonProps) => {
   const createEmptyNote = useSetAtom(createEmptyNoteAtom)
 
   const handleCreation = async () => {
@@ -11,7 +13,7 @@ export const NewNoteButton = ({ ...props }: ActionButtonProps) => {
   }
 
   return (
-    <ActionButton onClick={handleCreation} {...props}>
+    <ActionButton {...props} aria-label="Create note" onClick={handleCreation}>
       <LuFileSignature className="w-4 h-4 text-zinc-300" />
     </ActionButton>
   )
