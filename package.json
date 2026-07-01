@@ -25,7 +25,8 @@
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
     "build:mac": "electron-vite build && electron-builder --mac",
-    "build:linux": "electron-vite build && electron-builder --linux"
+    "build:linux": "electron-vite build && electron-builder --linux",
+    "demo:record": "npm run build && playwright test tests/e2e/demo.spec.ts --project=chromium"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.0",
@@ -43,7 +44,7 @@
     "@electron-toolkit/tsconfig": "^1.0.1",
     "@playwright/test": "^1.61.1",
     "@tailwindcss/typography": "^0.5.10",
-    "@types/node": "^18.19.9",
+    "@types/node": "^24.0.0",
     "@types/react": "^18.2.48",
     "@types/react-dom": "^18.2.18",
     "@types/react-icons": "^3.0.0",
