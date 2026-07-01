@@ -12,31 +12,41 @@ The long-term goal is to evolve it into a polished desktop notes app with strong
 
 ## Features
 
-- Local Markdown notes stored on disk.
-- Welcome note created automatically on first run.
-- Note list sorted by latest edit time.
-- Local full-text search by note title and content.
-- Tags stored as Markdown frontmatter metadata.
-- Tag filtering that works together with text search.
-- Markdown editing with auto-save.
-- Markdown preview mode for the current note.
-- Create and delete notes through native Electron dialogs.
-- Hardened filesystem access for note read/write/delete operations.
-- Playwright smoke test for the main editing and persistence flow.
-- Basic Sentry integration for main and renderer processes, disabled by default without a DSN.
+NoteMark is intentionally scoped as a portfolio-grade desktop app: small enough to understand end to end, but complete enough to demonstrate real engineering decisions.
+
+- **Local-first Markdown notes**: notes are stored as portable `.md` files on disk.
+- **Auto-save editing flow**: note changes are throttled and persisted without manual save steps.
+- **Markdown preview**: users can switch between editing and rendered preview mode.
+- **Full-text search**: search runs across note titles and Markdown content.
+- **Tags and filtering**: tags are saved as frontmatter metadata and can be combined with text search.
+- **Safe Electron boundaries**: filesystem operations stay in the main process behind typed IPC.
+- **Native desktop interactions**: note creation and deletion use Electron dialogs.
+- **Automated E2E coverage**: Playwright validates core desktop workflows against the built app.
+- **Observability-ready setup**: Sentry is wired for main and renderer processes, disabled unless a DSN is provided.
+
+## Architecture Highlights
+
+- **Electron process separation**: main owns app lifecycle, IPC handlers, native dialogs, and filesystem access.
+- **Preload bridge**: renderer capabilities are exposed through a narrow `window.context` API using `contextBridge`.
+- **Typed IPC contracts**: shared TypeScript types keep main, preload, and renderer aligned.
+- **Filesystem hardening**: note titles, content, paths, search input, and tags are validated before disk access.
+- **Local metadata model**: tags are stored in Markdown frontmatter, while note content remains portable.
+- **Renderer-only product UI**: search controls, tag filters, Markdown preview, and empty states stay in React.
+- **Test isolation**: Playwright uses `NOTEMARK_HOME` so tests never touch the user's real notes directory.
 
 ## Tech Stack
 
-- Electron
-- React
-- TypeScript
-- Vite and electron-vite
-- Tailwind CSS
-- Jotai
-- MDXEditor
-- Playwright
-- Sentry Electron
-- electron-builder
+- **Electron**: desktop runtime, native windows, dialogs, IPC, and filesystem boundary.
+- **React**: renderer UI and product workflows.
+- **TypeScript**: shared contracts across main, preload, renderer, and tests.
+- **electron-vite / Vite**: development and production builds for Electron.
+- **Tailwind CSS**: compact design system and application styling.
+- **Jotai**: lightweight renderer state for notes, selection, and actions.
+- **MDXEditor**: Markdown editing experience.
+- **react-markdown**: safe Markdown preview rendering without raw HTML.
+- **Playwright**: E2E tests against the built Electron app.
+- **Sentry Electron**: observability foundation for main and renderer errors.
+- **electron-builder**: packaging foundation for desktop distribution.
 
 ## Getting Started
 
@@ -159,7 +169,14 @@ Raw HTML is not enabled in the preview renderer, and links are limited to safe p
 
 ## Testing
 
-The Playwright smoke test covers the core persistence flow:
+The project uses a small quality gate that is easy to run locally and useful for CI:
+
+- `npm run typecheck`: validates TypeScript across main, preload, shared, renderer, and tests.
+- `npm run lint`: checks code quality with ESLint.
+- `npm run format:check`: verifies Prettier formatting without rewriting files.
+- `npm run test:e2e`: builds the Electron app and runs Playwright tests against the built desktop entrypoint.
+
+The Playwright E2E suite covers the core persistence flow:
 
 - open the built Electron app
 - use a temporary notes directory through `NOTEMARK_HOME`
@@ -170,8 +187,14 @@ The Playwright smoke test covers the core persistence flow:
 - reload the app
 - validate persisted content
 
-The E2E suite also covers local search by title and content, including selecting a search result and loading the matching note in the editor.
-It also covers adding tags, removing tags, filtering by tag, and combining tag filtering with text search.
+It also covers:
+
+- local search by title and content
+- selecting a search result and loading the matching note in the editor
+- switching between Markdown edit and preview modes
+- adding tags and removing tags
+- filtering by tag
+- combining tag filtering with text search
 
 Creation and deletion through native dialogs are not covered yet because native OS dialogs are less stable to automate through Playwright.
 
