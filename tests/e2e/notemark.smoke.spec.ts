@@ -15,6 +15,12 @@ const contentSearchNoteTitle = 'Incident Review'
 const contentSearchNoteFileName = `${contentSearchNoteTitle}.md`
 const contentSearchText = 'Payment settlement reconciliation requires a second review.'
 const contentSearchContent = `# Incident Review\n\n${contentSearchText}`
+const previewNoteTitle = 'Markdown Preview Note'
+const previewNoteFileName = `${previewNoteTitle}.md`
+const previewHeading = 'Preview Heading'
+const previewBoldText = 'important preview text'
+const previewListItem = 'Rendered list item'
+const previewNoteContent = `# ${previewHeading}\n\nThis has **${previewBoldText}**.\n\n- ${previewListItem}`
 
 const waitForNoteContent = async (notePath: string, expectedContent: string) => {
   await expect
@@ -43,6 +49,7 @@ test.describe('NoteMark smoke test', () => {
     await writeFile(notePath, initialContent, 'utf8')
     await writeFile(path.join(notesDir, titleSearchNoteFileName), titleSearchContent, 'utf8')
     await writeFile(path.join(notesDir, contentSearchNoteFileName), contentSearchContent, 'utf8')
+    await writeFile(path.join(notesDir, previewNoteFileName), previewNoteContent, 'utf8')
 
     electronApp = await electron.launch({
       args: ['out/main/index.js'],
@@ -103,5 +110,22 @@ test.describe('NoteMark smoke test', () => {
 
     await page.getByRole('button', { name: new RegExp(contentSearchNoteTitle) }).click()
     await expect(getEditor(page).getByText(contentSearchText)).toBeVisible()
+  })
+
+  test('toggles between markdown editing and preview', async () => {
+    const page = await electronApp.firstWindow()
+
+    await page.getByText(previewNoteTitle).click()
+    await expect(getEditor(page)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+
+    await expect(getEditor(page)).toBeHidden()
+    await expect(page.getByRole('heading', { name: previewHeading })).toBeVisible()
+    await expect(page.locator('strong').filter({ hasText: previewBoldText })).toBeVisible()
+    await expect(page.getByRole('listitem').filter({ hasText: previewListItem })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(getEditor(page)).toBeVisible()
   })
 })
