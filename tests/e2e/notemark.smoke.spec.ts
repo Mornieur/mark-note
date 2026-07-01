@@ -159,7 +159,7 @@ test.describe('NoteMark smoke test', () => {
     await expect(page.getByRole('button', { name: new RegExp(noteTitle) })).toBeVisible()
 
     await searchInput.fill('settlement reconciliation')
-    await expect(page.getByText('No matching notes.')).toBeVisible()
+    await expect(page.getByText('No matching notes')).toBeVisible()
 
     await searchInput.fill('')
     await page.getByRole('button', { name: new RegExp(noteTitle) }).click()
