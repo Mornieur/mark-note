@@ -13,16 +13,21 @@ import { MarkdownViewMode, MarkdownViewModeToggle } from './MarkdownViewModeTogg
 export const MarkdownEditor = () => {
   const { editorRef, selectedNote, handleAutoSaving, handleBlur } = useMarkdownEditor()
   const [viewMode, setViewMode] = useState<MarkdownViewMode>('edit')
+  const [draftNoteTitle, setDraftNoteTitle] = useState('')
   const [draftMarkdown, setDraftMarkdown] = useState('')
 
   useEffect(() => {
     setViewMode('edit')
+    setDraftNoteTitle(selectedNote?.title ?? '')
     setDraftMarkdown(selectedNote?.content ?? '')
   }, [selectedNote?.title])
 
   if (!selectedNote) return null
 
+  const markdown = draftNoteTitle === selectedNote.title ? draftMarkdown : selectedNote.content
+
   const handleChange = (markdown: string) => {
+    setDraftNoteTitle(selectedNote.title)
     setDraftMarkdown(markdown)
     handleAutoSaving(markdown)
   }
@@ -34,14 +39,14 @@ export const MarkdownEditor = () => {
         <MDXEditor
           ref={editorRef}
           key={selectedNote.title}
-          markdown={draftMarkdown}
+          markdown={markdown}
           onChange={handleChange}
           onBlur={handleBlur}
           plugins={[headingsPlugin(), listsPlugin(), quotePlugin(), markdownShortcutPlugin()]}
           contentEditableClassName="outline-none min-h-screen max-w-none text-lg px-8 py-5 caret-yellow-500 prose prose-invert prose-p:my-3 prose-p:leading-relaxed prose-headings:my-4 prose-blockquote:my-4 prose-ul:my-2 prose-li:my-0 prose-code:px-1 prose-code:text-red-500 prose-code:before:content-[''] prose-code:after:content-['']"
         />
       ) : (
-        <MarkdownPreview markdown={draftMarkdown} />
+        <MarkdownPreview markdown={markdown} />
       )}
     </>
   )
