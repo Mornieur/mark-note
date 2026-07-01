@@ -16,6 +16,8 @@ The long-term goal is to evolve it into a polished desktop notes app with strong
 - Welcome note created automatically on first run.
 - Note list sorted by latest edit time.
 - Local full-text search by note title and content.
+- Tags stored as Markdown frontmatter metadata.
+- Tag filtering that works together with text search.
 - Markdown editing with auto-save.
 - Markdown preview mode for the current note.
 - Create and delete notes through native Electron dialogs.
@@ -135,6 +137,20 @@ Search is local and runs through the same Electron security boundary as the rest
 - Internal filesystem paths are never returned to the renderer.
 - Search does not use persistent indexing yet; notes are read from disk on demand.
 
+## Tags
+
+Tags are stored in a small frontmatter block at the beginning of each Markdown file:
+
+```markdown
+---
+tags: [work, study]
+---
+```
+
+The main process parses and writes this metadata. The renderer receives only note metadata and note content through the existing preload API.
+
+Tag names are normalized to lowercase, trimmed, deduplicated, and validated before being written. Notes without frontmatter continue to work as regular Markdown notes.
+
 ## Markdown Preview
 
 The editor can switch between editing and preview mode for the current note. Preview rendering runs in the renderer with `react-markdown` and does not move filesystem access out of the main process.
@@ -155,6 +171,7 @@ The Playwright smoke test covers the core persistence flow:
 - validate persisted content
 
 The E2E suite also covers local search by title and content, including selecting a search result and loading the matching note in the editor.
+It also covers adding tags, removing tags, filtering by tag, and combining tag filtering with text search.
 
 Creation and deletion through native dialogs are not covered yet because native OS dialogs are less stable to automate through Playwright.
 
@@ -187,7 +204,7 @@ Planned improvements:
 
 - Design System foundations for buttons, sidebar items, editor states, and empty states.
 - Better save status feedback: saving, saved, failed.
-- Tags and favorites.
+- Favorites.
 - More robust E2E coverage for native note creation and deletion flows.
 - Unit tests for filesystem validation.
 - CI pipeline for typecheck, lint, format, build, and smoke tests.

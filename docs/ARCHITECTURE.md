@@ -45,6 +45,7 @@ The exposed API is intentionally small:
 - `readNote`
 - `searchNotes`
 - `writeNote`
+- `writeNoteTags`
 - `createNote`
 - `deleteNote`
 
@@ -57,6 +58,7 @@ Responsibilities:
 - render the React UI
 - manage UI state with Jotai
 - display the note list
+- display, add, remove, and filter note tags
 - render and edit Markdown content
 - render Markdown preview for the selected note
 - schedule auto-save operations
@@ -106,6 +108,22 @@ This keeps the IPC contract typed across processes.
 6. Matching notes are returned as metadata and optional excerpts.
 
 Search is local and has no persistent index. Internal filesystem paths are not returned to the renderer.
+
+### Tagging Notes
+
+Tags are persisted as frontmatter metadata inside the note Markdown file:
+
+```markdown
+---
+tags: [work, study]
+---
+```
+
+The main process owns parsing, validation, normalization, and serialization of tags. The renderer can request tag updates through `window.context.writeNoteTags(title, tags)`, but it does not receive file paths or access the filesystem.
+
+When reading note content for the editor, the main process strips frontmatter so the editor shows only the note body. When saving note content, existing tags are preserved.
+
+Tag filtering is a renderer concern. It filters the note metadata already returned by `getNotes` or `searchNotes`, so text search and tag filtering can be combined without adding a new filesystem query path.
 
 ### Saving A Note
 
@@ -207,6 +225,9 @@ The smoke test:
 - selects a search result and verifies the matching editor content
 - toggles between edit and preview mode
 - verifies preview rendering for a heading, bold text, and a list item
+- adds and removes a tag
+- filters notes by tag
+- combines text search with an active tag filter
 
 Native create/delete dialogs are not covered yet because OS dialogs are less reliable to automate through Playwright.
 
