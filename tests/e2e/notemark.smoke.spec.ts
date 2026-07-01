@@ -8,6 +8,13 @@ const noteTitle = 'Playwright Smoke Note'
 const noteFileName = `${noteTitle}.md`
 const initialContent = '# Playwright smoke note\n\nInitial content.'
 const updatedContent = 'Updated autosave content from Playwright.'
+const titleSearchNoteTitle = 'Quarterly Planning'
+const titleSearchNoteFileName = `${titleSearchNoteTitle}.md`
+const titleSearchContent = '# Quarterly Planning\n\nRoadmap and staffing notes.'
+const contentSearchNoteTitle = 'Incident Review'
+const contentSearchNoteFileName = `${contentSearchNoteTitle}.md`
+const contentSearchText = 'Payment settlement reconciliation requires a second review.'
+const contentSearchContent = `# Incident Review\n\n${contentSearchText}`
 
 const waitForNoteContent = async (notePath: string, expectedContent: string) => {
   await expect
@@ -34,6 +41,8 @@ test.describe('NoteMark smoke test', () => {
 
     await mkdir(notesDir, { recursive: true })
     await writeFile(notePath, initialContent, 'utf8')
+    await writeFile(path.join(notesDir, titleSearchNoteFileName), titleSearchContent, 'utf8')
+    await writeFile(path.join(notesDir, contentSearchNoteFileName), contentSearchContent, 'utf8')
 
     electronApp = await electron.launch({
       args: ['out/main/index.js'],
@@ -69,5 +78,30 @@ test.describe('NoteMark smoke test', () => {
     await page.getByText(noteTitle).click()
     await expect(getEditor(page).getByText(updatedContent)).toBeVisible()
     await waitForNoteContent(notePath, updatedContent)
+  })
+
+  test('searches notes by title and content', async () => {
+    const page = await electronApp.firstWindow()
+    const searchInput = page.getByLabel('Search notes')
+
+    await expect(searchInput).toBeVisible()
+
+    await searchInput.fill('Quarterly')
+    await expect(page.getByRole('button', { name: new RegExp(titleSearchNoteTitle) })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: new RegExp(contentSearchNoteTitle) })
+    ).not.toBeVisible()
+
+    await searchInput.fill('settlement reconciliation')
+    await expect(
+      page.getByRole('button', { name: new RegExp(contentSearchNoteTitle) })
+    ).toBeVisible()
+    await expect(page.getByText(contentSearchText)).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: new RegExp(titleSearchNoteTitle) })
+    ).not.toBeVisible()
+
+    await page.getByRole('button', { name: new RegExp(contentSearchNoteTitle) }).click()
+    await expect(getEditor(page).getByText(contentSearchText)).toBeVisible()
   })
 })
