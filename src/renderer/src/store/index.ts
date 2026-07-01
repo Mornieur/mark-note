@@ -18,15 +18,17 @@ const notesAtomAsync = atom<NoteInfo[] | Promise<NoteInfo[]>>(loadNotes())
 
 export const notesAtom = unwrap(notesAtomAsync, (prev) => prev)
 
-export const selectedNoteIndexAtom = atom<number | null>(null)
+export const selectedNoteTitleAtom = atom<NoteInfo['title'] | null>(null)
 
 const selectedNoteAtomAsync = atom(async (get) => {
   const notes = get(notesAtom)
-  const selectedNoteIndex = get(selectedNoteIndexAtom)
+  const selectedNoteTitle = get(selectedNoteTitleAtom)
 
-  if (selectedNoteIndex == null || !notes) return null
+  if (!selectedNoteTitle || !notes) return null
 
-  const selectedNote = notes[selectedNoteIndex]
+  const selectedNote = notes.find((note) => note.title === selectedNoteTitle)
+
+  if (!selectedNote) return null
 
   const noteContent = await window.context.readNote(selectedNote.title)
 
@@ -87,7 +89,7 @@ export const createEmptyNoteAtom = atom(null, async (get, set) => {
 
   set(notesAtom, [newNote, ...notes.filter((note) => note.title !== newNote.title)])
 
-  set(selectedNoteIndexAtom, 0)
+  set(selectedNoteTitleAtom, newNote.title)
 })
 
 export const deleteNoteAtom = atom(null, async (get, set) => {
@@ -107,5 +109,5 @@ export const deleteNoteAtom = atom(null, async (get, set) => {
   )
 
   // de select any note
-  set(selectedNoteIndexAtom, null)
+  set(selectedNoteTitleAtom, null)
 })

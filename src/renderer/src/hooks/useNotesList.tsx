@@ -1,13 +1,14 @@
-import { notesAtom, selectedNoteIndexAtom } from '@/store'
+import { notesAtom, selectedNoteTitleAtom } from '@/store'
+import { NoteInfo } from '@shared/models'
 import { useAtom, useAtomValue } from 'jotai'
 
 export const useNotesList = ({ onSelect }: { onSelect?: () => void }) => {
   const notes = useAtomValue(notesAtom)
 
-  const [selectedNoteIndex, setSelectedNoteIndex] = useAtom(selectedNoteIndexAtom)
+  const [selectedNoteTitle, setSelectedNoteTitle] = useAtom(selectedNoteTitleAtom)
 
-  const handleNoteSelect = (index: number) => async () => {
-    setSelectedNoteIndex(index)
+  const handleNoteSelect = (title: NoteInfo['title']) => async () => {
+    setSelectedNoteTitle(title)
 
     if (onSelect) {
       onSelect()
@@ -16,7 +17,7 @@ export const useNotesList = ({ onSelect }: { onSelect?: () => void }) => {
 
   return {
     notes,
-    selectedNoteIndex,
+    selectedNoteTitle,
     handleNoteSelect
   }
 }

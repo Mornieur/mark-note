@@ -8,7 +8,7 @@ export type NotePreviewListProps = ComponentProps<'ul'> & {
 }
 
 export const NotePreviewList = ({ onSelect, className, ...props }: NotePreviewListProps) => {
-  const { notes, selectedNoteIndex, handleNoteSelect } = useNotesList({ onSelect })
+  const { notes, selectedNoteTitle, handleNoteSelect } = useNotesList({ onSelect })
 
   if (!notes) return null
 
@@ -24,11 +24,11 @@ export const NotePreviewList = ({ onSelect, className, ...props }: NotePreviewLi
 
   return (
     <ul className={className} {...props}>
-      {notes.map((note, index) => (
+      {notes.map((note) => (
         <NotePreview
           key={note.title + note.lastEditTime}
-          isActive={selectedNoteIndex === index}
-          onClick={handleNoteSelect(index)}
+          isActive={selectedNoteTitle === note.title}
+          onClick={handleNoteSelect(note.title)}
           {...note}
         />
       ))}
