@@ -43,6 +43,7 @@ The exposed API is intentionally small:
 
 - `getNotes`
 - `readNote`
+- `searchNotes`
 - `writeNote`
 - `createNote`
 - `deleteNote`
@@ -88,11 +89,22 @@ This keeps the IPC contract typed across processes.
 
 ### Reading A Note
 
-1. The selected note index changes in the renderer.
+1. The selected note title changes in the renderer.
 2. `selectedNoteAtom` calls `window.context.readNote(title)`.
 3. The main process validates the title.
 4. The note path is resolved inside the notes directory.
 5. Markdown content is returned to the renderer.
+
+### Searching Notes
+
+1. The renderer debounces the search query.
+2. `useNotesList` calls `window.context.searchNotes(query)`.
+3. The preload invokes the `searchNotes` IPC handler.
+4. The main process validates the query.
+5. The main process reads only safe Markdown files inside the notes directory.
+6. Matching notes are returned as metadata and optional excerpts.
+
+Search is local and has no persistent index. Internal filesystem paths are not returned to the renderer.
 
 ### Saving A Note
 
@@ -184,6 +196,8 @@ The smoke test:
 - waits for auto-save
 - reloads the app
 - verifies persistence
+- searches notes by title and content
+- selects a search result and verifies the matching editor content
 
 Native create/delete dialogs are not covered yet because OS dialogs are less reliable to automate through Playwright.
 

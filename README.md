@@ -15,6 +15,7 @@ The long-term goal is to evolve it into a polished desktop notes app with strong
 - Local Markdown notes stored on disk.
 - Welcome note created automatically on first run.
 - Note list sorted by latest edit time.
+- Local full-text search by note title and content.
 - Markdown editing with auto-save.
 - Create and delete notes through native Electron dialogs.
 - Hardened filesystem access for note read/write/delete operations.
@@ -123,6 +124,16 @@ The editor uses throttled auto-save to avoid writing on every keystroke. The sav
 
 The hook also cancels pending throttled saves on cleanup and performs an explicit save on blur.
 
+## Search
+
+Search is local and runs through the same Electron security boundary as the rest of the note filesystem access.
+
+- The renderer debounces the search query before calling the preload API.
+- The preload exposes `window.context.searchNotes(query)`.
+- The main process validates the query, reads only safe Markdown files from the notes directory, and returns note metadata plus an optional excerpt.
+- Internal filesystem paths are never returned to the renderer.
+- Search does not use persistent indexing yet; notes are read from disk on demand.
+
 ## Testing
 
 The Playwright smoke test covers the core persistence flow:
@@ -135,6 +146,8 @@ The Playwright smoke test covers the core persistence flow:
 - wait for auto-save
 - reload the app
 - validate persisted content
+
+The E2E suite also covers local search by title and content, including selecting a search result and loading the matching note in the editor.
 
 Creation and deletion through native dialogs are not covered yet because native OS dialogs are less stable to automate through Playwright.
 
@@ -167,7 +180,6 @@ Planned improvements:
 
 - Design System foundations for buttons, sidebar items, editor states, and empty states.
 - Better save status feedback: saving, saved, failed.
-- Search across notes.
 - Tags and favorites.
 - More robust E2E coverage for native note creation and deletion flows.
 - Unit tests for filesystem validation.
