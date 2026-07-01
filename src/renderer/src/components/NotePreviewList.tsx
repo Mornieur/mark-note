@@ -6,17 +6,20 @@ import { ComponentProps } from 'react'
 export type NotePreviewListProps = ComponentProps<'ul'> & {
   onSelect?: () => void
   searchQuery?: string
+  selectedTag?: string | null
 }
 
 export const NotePreviewList = ({
   onSelect,
   searchQuery,
+  selectedTag,
   className,
   ...props
 }: NotePreviewListProps) => {
   const { notes, isSearchActive, isSearching, selectedNoteTitle, handleNoteSelect } = useNotesList({
     onSelect,
-    searchQuery
+    searchQuery,
+    selectedTag
   })
 
   if (!notes) return null
@@ -35,7 +38,9 @@ export const NotePreviewList = ({
     return (
       <ul className={className} {...props}>
         <li>
-          <EmptyState>{isSearchActive ? 'No matching notes.' : 'No Notes Yet!'}</EmptyState>
+          <EmptyState>
+            {isSearchActive || selectedTag ? 'No matching notes.' : 'No Notes Yet!'}
+          </EmptyState>
         </li>
       </ul>
     )

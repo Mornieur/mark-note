@@ -2,6 +2,7 @@ import { Card } from '@/components/ui'
 import { cn, formatDateFromMs } from '@renderer/utils'
 import { NoteSearchResult } from '@shared/models'
 import { ComponentProps } from 'react'
+import { NoteTag } from './NoteTag'
 
 export type NotePreviewProps = NoteSearchResult & {
   isActive?: boolean
@@ -11,6 +12,7 @@ export const NotePreview = ({
   title,
   excerpt,
   lastEditTime,
+  tags,
   isActive = false,
   className,
   ...props
@@ -34,6 +36,13 @@ export const NotePreview = ({
     >
       <h3 className="mb-1 font-bold truncate">{title}</h3>
       <span className="inline-block w-full mb-2 text-xs font-light text-left">{date}</span>
+      {tags.length ? (
+        <span className="mb-2 flex flex-wrap gap-1">
+          {tags.map((tag) => (
+            <NoteTag key={tag} tag={tag} />
+          ))}
+        </span>
+      ) : null}
       {excerpt ? <p className="line-clamp-2 text-xs text-zinc-300">{excerpt}</p> : null}
     </Card>
   )

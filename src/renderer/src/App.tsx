@@ -7,17 +7,23 @@ import {
   MarkdownEditor,
   NotePreviewList,
   NoteSearchInput,
+  NoteTagFilter,
   RootLayout,
   Sidebar
 } from '@/components'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { notesAtom } from '@/store'
+import { useAtomValue } from 'jotai'
 import { useEffect, useRef, useState } from 'react'
 
 const App = () => {
   const contentContainerRef = useRef<HTMLDivElement>(null)
+  const notes = useAtomValue(notesAtom)
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [selectedTag, setSelectedTag] = useState<string | null>(null)
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 250)
+  const availableTags = Array.from(new Set(notes?.flatMap((note) => note.tags) ?? [])).sort()
 
   const resetScroll = () => {
     contentContainerRef.current?.scrollTo(0, 0)
@@ -50,9 +56,11 @@ const App = () => {
             placeholder="Search notes"
             className="mt-3"
           />
+          <NoteTagFilter tags={availableTags} selectedTag={selectedTag} onSelect={setSelectedTag} />
           <NotePreviewList
             className="mt-3 space-y-1"
             searchQuery={debouncedSearchQuery}
+            selectedTag={selectedTag}
             onSelect={resetScroll}
           />
         </Sidebar>

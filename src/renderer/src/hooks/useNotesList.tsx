@@ -6,9 +6,14 @@ import { useEffect, useState } from 'react'
 type UseNotesListOptions = {
   onSelect?: () => void
   searchQuery?: string
+  selectedTag?: string | null
 }
 
-export const useNotesList = ({ onSelect, searchQuery = '' }: UseNotesListOptions) => {
+export const useNotesList = ({
+  onSelect,
+  searchQuery = '',
+  selectedTag = null
+}: UseNotesListOptions) => {
   const notes = useAtomValue(notesAtom)
   const [searchResults, setSearchResults] = useState<NoteSearchResult[] | null>(null)
   const [isSearching, setIsSearching] = useState(false)
@@ -59,7 +64,11 @@ export const useNotesList = ({ onSelect, searchQuery = '' }: UseNotesListOptions
   }
 
   return {
-    notes: searchResults ?? notes,
+    notes: (searchResults ?? notes)?.filter((note) => {
+      if (!selectedTag) return true
+
+      return note.tags.includes(selectedTag)
+    }),
     isSearching,
     isSearchActive: Boolean(normalizedSearchQuery),
     selectedNoteTitle,
