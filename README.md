@@ -17,6 +17,7 @@ The long-term goal is to evolve it into a polished desktop notes app with strong
 - Note list sorted by latest edit time.
 - Local full-text search by note title and content.
 - Markdown editing with auto-save.
+- Markdown preview mode for the current note.
 - Create and delete notes through native Electron dialogs.
 - Hardened filesystem access for note read/write/delete operations.
 - Playwright smoke test for the main editing and persistence flow.
@@ -133,6 +134,12 @@ Search is local and runs through the same Electron security boundary as the rest
 - The main process validates the query, reads only safe Markdown files from the notes directory, and returns note metadata plus an optional excerpt.
 - Internal filesystem paths are never returned to the renderer.
 - Search does not use persistent indexing yet; notes are read from disk on demand.
+
+## Markdown Preview
+
+The editor can switch between editing and preview mode for the current note. Preview rendering runs in the renderer with `react-markdown` and does not move filesystem access out of the main process.
+
+Raw HTML is not enabled in the preview renderer, and links are limited to safe protocols before they are opened from the preview.
 
 ## Testing
 

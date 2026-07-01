@@ -58,6 +58,7 @@ Responsibilities:
 - manage UI state with Jotai
 - display the note list
 - render and edit Markdown content
+- render Markdown preview for the selected note
 - schedule auto-save operations
 - initialize renderer observability
 - capture React rendering errors through an Error Boundary
@@ -176,6 +177,12 @@ Current behavior:
 
 The current implementation does not yet show visible save status in the UI. That is planned for a future iteration.
 
+## Markdown Preview
+
+Markdown preview is a renderer-only concern. It uses the selected note content already loaded through the preload API and does not add new filesystem access to the renderer.
+
+The preview uses `react-markdown` with GFM support. Raw HTML rendering is not enabled, and preview links are constrained to safe URL protocols before being rendered.
+
 ## Testing Strategy
 
 The current E2E coverage is intentionally a smoke test, not full coverage.
@@ -198,6 +205,8 @@ The smoke test:
 - verifies persistence
 - searches notes by title and content
 - selects a search result and verifies the matching editor content
+- toggles between edit and preview mode
+- verifies preview rendering for a heading, bold text, and a list item
 
 Native create/delete dialogs are not covered yet because OS dialogs are less reliable to automate through Playwright.
 
