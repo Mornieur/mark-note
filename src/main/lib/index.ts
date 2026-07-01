@@ -8,6 +8,9 @@ import { homedir } from 'os'
 import path from 'path'
 import welcomeNoteFile from '../../../resources/welcomeNote.md?asset'
 
+const maxSearchQueryLength = 200
+const excerptRadius = 60
+
 export const getRootDir = () => {
   return process.env.NOTEMARK_HOME ?? path.join(homedir(), appDirectoryName)
 }
@@ -50,6 +53,20 @@ const validateNoteContent = (content: unknown): string => {
   return content
 }
 
+const normalizeSearchQuery = (query: unknown): string => {
+  if (typeof query !== 'string') {
+    throw new Error('Invalid search query')
+  }
+
+  const normalizedQuery = query.trim()
+
+  if (normalizedQuery.length > maxSearchQueryLength) {
+    throw new Error('Search query is too long')
+  }
+
+  return normalizedQuery
+}
+
 const getNoteFilePath = (title: unknown) => {
   const noteTitle = validateNoteTitle(title)
   const rootDir = getResolvedRootDir()
@@ -72,22 +89,38 @@ const getNoteInfoFromFilePath = async (filePath: string): Promise<NoteInfo> => {
   }
 }
 
-export const getNotes: GetNotes = async () => {
-  const rootDir = getResolvedRootDir()
-
-  await ensureDir(rootDir)
-
+const getSafeNoteFilenames = async (rootDir: string) => {
   const notesFileNames = await readdir(rootDir, {
     encoding: fileEncoding,
     withFileTypes: false
   })
 
-  const notes = notesFileNames.filter((fileName) => {
+  return notesFileNames.filter((fileName) => {
     if (!fileName.endsWith('.md')) return false
     if (!isSafeNoteTitle(fileName.replace(/\.md$/, ''))) return false
 
     return isPathInsideRootDir(path.join(rootDir, fileName), rootDir)
   })
+}
+
+const createExcerpt = (content: string, normalizedQuery: string) => {
+  const matchIndex = content.toLowerCase().indexOf(normalizedQuery.toLowerCase())
+
+  if (matchIndex === -1) return undefined
+
+  const excerptStart = Math.max(matchIndex - excerptRadius, 0)
+  const excerptEnd = Math.min(matchIndex + normalizedQuery.length + excerptRadius, content.length)
+  const excerpt = content.slice(excerptStart, excerptEnd).replace(/\s+/g, ' ').trim()
+
+  return `${excerptStart > 0 ? '...' : ''}${excerpt}${excerptEnd < content.length ? '...' : ''}`
+}
+
+export const getNotes: GetNotes = async () => {
+  const rootDir = getResolvedRootDir()
+
+  await ensureDir(rootDir)
+
+  const notes = await getSafeNoteFilenames(rootDir)
 
   if (isEmpty(notes)) {
     console.info('No notes found, creating a welcome note')
@@ -111,8 +144,37 @@ export const readNote: ReadNote = async (title) => {
   return readFile(getNoteFilePath(title), { encoding: fileEncoding })
 }
 
-export const searchNotes: SearchNotes = async () => {
-  return []
+export const searchNotes: SearchNotes = async (query) => {
+  const normalizedQuery = normalizeSearchQuery(query)
+
+  if (!normalizedQuery) return []
+
+  const rootDir = getResolvedRootDir()
+  const normalizedQueryLower = normalizedQuery.toLowerCase()
+
+  await ensureDir(rootDir)
+
+  const notes = await getSafeNoteFilenames(rootDir)
+  const results = await Promise.all(
+    notes.map(async (fileName) => {
+      const filePath = path.join(rootDir, fileName)
+      const noteInfo = await getNoteInfoFromFilePath(filePath)
+      const content = await readFile(filePath, { encoding: fileEncoding })
+      const titleMatches = noteInfo.title.toLowerCase().includes(normalizedQueryLower)
+      const contentMatches = content.toLowerCase().includes(normalizedQueryLower)
+
+      if (!titleMatches && !contentMatches) return null
+
+      return {
+        ...noteInfo,
+        excerpt: createExcerpt(content, normalizedQuery)
+      }
+    })
+  )
+
+  return results
+    .filter((note): note is NonNullable<(typeof results)[number]> => note !== null)
+    .sort((a, b) => b.lastEditTime - a.lastEditTime)
 }
 
 export const writeNote: WriteNote = async (title, content) => {
